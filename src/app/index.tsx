@@ -1,47 +1,40 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-
 export default function LandingScreen() {
-  const theme = useTheme();
-
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.content}>
-        <ThemedText type="title">Teamployee</ThemedText>
-        <Pressable
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
-          ]}>
-          <ThemedText style={[styles.buttonText, { color: theme.onPrimary }]}>Continue</ThemedText>
-        </Pressable>
-      </SafeAreaView>
-    </ThemedView>
+    <SafeAreaView style={styles.screen}>
+      <Text style={styles.title}>Teamployee</Text>
+
+      <Pressable style={styles.button} onPress={() => router.push('/home')}>
+        <Text style={styles.buttonText}>Continue</Text>
+      </Pressable>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
+  screen: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.five,
+    gap: 32,
+    backgroundColor: '#ffffff',
+  },
+  title: {
+    fontSize: 48,
+    fontWeight: 'bold',
   },
   button: {
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.six,
-    borderRadius: Spacing.three,
+    backgroundColor: '#208AEF',
+    paddingVertical: 16,
+    paddingHorizontal: 64,
+    borderRadius: 16,
   },
   buttonText: {
-    fontWeight: 600,
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
