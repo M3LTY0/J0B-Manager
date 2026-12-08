@@ -1,13 +1,13 @@
 import Link from 'next/link';
 
-import styles from './page.module.css';
-
 export default function LandingPage() {
   return (
-    <main className={styles.screen}>
-      <h1 className={styles.title}>Teamployee</h1>
+    <main className="flex-1 flex flex-col items-center justify-center gap-8 bg-white">
+      <h1 className="text-5xl font-bold text-slate-900">Teamployee</h1>
 
-      <Link className={styles.button} href="/home">
+      <Link
+        className="rounded-2xl bg-blue-600 px-16 py-4 font-semibold text-white hover:bg-blue-700"
+        href="/login">
         Continue
       </Link>
     </main>
