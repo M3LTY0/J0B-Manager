@@ -1,24 +1,30 @@
+'use client';
+
 import { Fragment, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { sampleShifts, Shift } from '@/data/shifts';
+
+import styles from './page.module.css';
 
 // Two buttons for picking AM or PM. The selected one is filled in blue.
 function AmPmToggle(props: { value: string; onChange: (value: string) => void }) {
   return (
-    <View style={styles.toggle}>
-      <Pressable
-        style={[styles.toggleButton, props.value === 'AM' && styles.toggleButtonSelected]}
-        onPress={() => props.onChange('AM')}>
-        <Text style={props.value === 'AM' ? styles.toggleTextSelected : styles.toggleText}>AM</Text>
-      </Pressable>
-      <Pressable
-        style={[styles.toggleButton, props.value === 'PM' && styles.toggleButtonSelected]}
-        onPress={() => props.onChange('PM')}>
-        <Text style={props.value === 'PM' ? styles.toggleTextSelected : styles.toggleText}>PM</Text>
-      </Pressable>
-    </View>
+    <div className={styles.toggle}>
+      <button
+        type="button"
+        aria-pressed={props.value === 'AM'}
+        className={props.value === 'AM' ? styles.toggleButtonSelected : styles.toggleButton}
+        onClick={() => props.onChange('AM')}>
+        AM
+      </button>
+      <button
+        type="button"
+        aria-pressed={props.value === 'PM'}
+        className={props.value === 'PM' ? styles.toggleButtonSelected : styles.toggleButton}
+        onClick={() => props.onChange('PM')}>
+        PM
+      </button>
+    </div>
   );
 }
 
@@ -30,7 +36,7 @@ function splitTime(fullTime: string) {
   return { time, period };
 }
 
-export default function ManagerScreen() {
+export default function ManagerPage() {
   // All the shifts shown on the screen
   const [shifts, setShifts] = useState<Shift[]>(sampleShifts);
 
@@ -164,216 +170,115 @@ export default function ManagerScreen() {
   let undoBar = null;
   if (deletedShift !== null) {
     undoBar = (
-      <View style={styles.undoBar}>
-        <Text style={styles.undoText}>Deleted {deletedShift.employeeName}&apos;s shift</Text>
-        <Pressable onPress={handleUndo}>
-          <Text style={styles.undoButtonText}>Undo</Text>
-        </Pressable>
-      </View>
+      <div className={styles.undoBar} role="status">
+        <span className={styles.undoText}>Deleted {deletedShift.employeeName}&apos;s shift</span>
+        <button type="button" className={styles.undoButton} onClick={handleUndo}>
+          Undo
+        </button>
+      </div>
     );
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Manager</Text>
+    <main className={styles.screen}>
+      <div className={styles.content}>
+        <h1 className={styles.title}>Manager</h1>
 
         {/* Form for adding or editing a shift */}
-        <View style={styles.card}>
-          <Text style={styles.heading}>{editingId === null ? 'Add a shift' : 'Edit shift'}</Text>
+        <section className={styles.card}>
+          <h2 className={styles.heading}>{editingId === null ? 'Add a shift' : 'Edit shift'}</h2>
 
-          <TextInput
-            style={styles.input}
+          <input
+            className={styles.input}
             placeholder="Employee name"
+            aria-label="Employee name"
             value={employeeName}
-            onChangeText={setEmployeeName} />
-          <TextInput
-            style={styles.input}
+            onChange={(event) => setEmployeeName(event.target.value)}
+          />
+          <input
+            className={styles.input}
             placeholder="Date (YYYY-MM-DD)"
+            aria-label="Date"
             value={date}
-            onChangeText={setDate} />
-          <View style={styles.row}>
-            <TextInput
-              style={[styles.input, styles.grow]}
+            onChange={(event) => setDate(event.target.value)}
+          />
+          <div className={styles.row}>
+            <input
+              className={`${styles.input} ${styles.grow}`}
               placeholder="Start (9:00)"
+              aria-label="Start time"
               value={startTime}
-              onChangeText={setStartTime} />
+              onChange={(event) => setStartTime(event.target.value)}
+            />
             <AmPmToggle value={startPeriod} onChange={setStartPeriod} />
-          </View>
-          <View style={styles.row}>
-            <TextInput
-              style={[styles.input, styles.grow]}
+          </div>
+          <div className={styles.row}>
+            <input
+              className={`${styles.input} ${styles.grow}`}
               placeholder="End (5:00)"
+              aria-label="End time"
               value={endTime}
-              onChangeText={setEndTime} />
+              onChange={(event) => setEndTime(event.target.value)}
+            />
             <AmPmToggle value={endPeriod} onChange={setEndPeriod} />
-          </View>
-          <TextInput
-            style={styles.input}
+          </div>
+          <input
+            className={styles.input}
             placeholder="Task (optional)"
+            aria-label="Task"
             value={task}
-            onChangeText={setTask} />
+            onChange={(event) => setTask(event.target.value)}
+          />
 
-          <Pressable style={styles.button} onPress={handleSave}>
-            <Text style={styles.buttonText}>{editingId === null ? 'Add shift' : 'Save changes'}</Text>
-          </Pressable>
+          <button type="button" className={styles.button} onClick={handleSave}>
+            {editingId === null ? 'Add shift' : 'Save changes'}
+          </button>
 
           {editingId !== null && (
-            <Pressable style={styles.secondaryButton} onPress={clearForm}>
-              <Text style={styles.secondaryButtonText}>Cancel</Text>
-            </Pressable>
+            <button type="button" className={styles.secondaryButton} onClick={clearForm}>
+              Cancel
+            </button>
           )}
-        </View>
+        </section>
 
         {/* List of shifts */}
-        <Text style={styles.heading}>Shifts</Text>
+        <h2 className={styles.heading}>Shifts</h2>
 
-        {shifts.length === 0 && <Text style={styles.muted}>No shifts yet.</Text>}
+        {shifts.length === 0 && <p className={styles.muted}>No shifts yet.</p>}
 
         {shifts.map((shift, index) => (
           <Fragment key={shift.id}>
             {/* Show the undo bar above the shift that moved into the deleted shift's spot */}
             {index === deletedIndex && undoBar}
 
-            <View style={styles.card}>
-              <Text style={styles.shiftName}>{shift.employeeName}</Text>
-              <Text style={styles.muted}>
+            <article className={styles.card}>
+              <p className={styles.shiftName}>{shift.employeeName}</p>
+              <p className={styles.muted}>
                 {shift.date} · {shift.startTime} – {shift.endTime}
-              </Text>
-              {shift.task !== '' && <Text>Task: {shift.task}</Text>}
+              </p>
+              {shift.task !== '' && <p>Task: {shift.task}</p>}
 
-              <View style={styles.row}>
-                <Pressable style={[styles.secondaryButton, styles.grow]} onPress={() => handleEdit(shift)}>
-                  <Text style={styles.secondaryButtonText}>Edit</Text>
-                </Pressable>
-                <Pressable style={[styles.deleteButton, styles.grow]} onPress={() => handleDelete(shift.id)}>
-                  <Text style={styles.deleteButtonText}>Delete</Text>
-                </Pressable>
-              </View>
-            </View>
+              <div className={styles.row}>
+                <button
+                  type="button"
+                  className={`${styles.secondaryButton} ${styles.grow}`}
+                  onClick={() => handleEdit(shift)}>
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.deleteButton} ${styles.grow}`}
+                  onClick={() => handleDelete(shift.id)}>
+                  Delete
+                </button>
+              </div>
+            </article>
           </Fragment>
         ))}
 
         {/* If the deleted shift was at the bottom of the list, show the undo bar at the bottom */}
         {deletedIndex >= shifts.length && undoBar}
-      </ScrollView>
-    </SafeAreaView>
+      </div>
+    </main>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  content: {
-    padding: 24,
-    gap: 16,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-  },
-  heading: {
-    fontSize: 20,
-    fontWeight: '600',
-  },
-  card: {
-    backgroundColor: '#F0F0F3',
-    borderRadius: 12,
-    padding: 16,
-    gap: 8,
-  },
-  input: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#D0D0D5',
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  grow: {
-    flex: 1,
-  },
-  toggle: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: '#208AEF',
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  toggleButton: {
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    backgroundColor: '#ffffff',
-  },
-  toggleButtonSelected: {
-    backgroundColor: '#208AEF',
-  },
-  toggleText: {
-    color: '#208AEF',
-    fontWeight: '600',
-  },
-  toggleTextSelected: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  button: {
-    backgroundColor: '#208AEF',
-    borderRadius: 8,
-    padding: 12,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: '#208AEF',
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    color: '#208AEF',
-    fontWeight: '600',
-  },
-  deleteButton: {
-    borderWidth: 1,
-    borderColor: '#D93025',
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-  },
-  deleteButtonText: {
-    color: '#D93025',
-    fontWeight: '600',
-  },
-  undoBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#323232',
-    borderRadius: 8,
-    padding: 12,
-  },
-  undoText: {
-    color: '#ffffff',
-  },
-  undoButtonText: {
-    color: '#8AB4F8',
-    fontWeight: 'bold',
-  },
-  shiftName: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  muted: {
-    color: '#60646C',
-  },
-});

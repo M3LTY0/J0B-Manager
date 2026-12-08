@@ -1,0 +1,131 @@
+.screen {
+  min-height: 100dvh;
+  background-color: #ffffff;
+}
+
+/* Limited to a comfortable reading width so it doesn't stretch across wide screens */
+.content {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.title {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.heading {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.card {
+  background-color: #f0f0f3;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.input {
+  background-color: #ffffff;
+  border: 1px solid #d0d0d5;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 16px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.toggle {
+  display: flex;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.toggleButton,
+.toggleButtonSelected {
+  padding: 0 14px;
+  border: none;
+  font-weight: 600;
+}
+
+.toggleButton {
+  background-color: #ffffff;
+  color: var(--primary);
+}
+
+.toggleButtonSelected {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.button {
+  background-color: var(--primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-weight: 600;
+}
+
+.secondaryButton {
+  background-color: transparent;
+  color: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  padding: 10px;
+  font-weight: 600;
+}
+
+.deleteButton {
+  background-color: transparent;
+  color: #d93025;
+  border: 1px solid #d93025;
+  border-radius: 8px;
+  padding: 10px;
+  font-weight: 600;
+}
+
+.undoBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #323232;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.undoText {
+  color: #ffffff;
+}
+
+.undoButton {
+  background: none;
+  border: none;
+  color: #8ab4f8;
+  font-weight: bold;
+}
+
+.shiftName {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.muted {
+  color: #60646c;
+}
