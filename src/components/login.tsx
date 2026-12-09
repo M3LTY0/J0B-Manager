@@ -15,7 +15,7 @@ const fieldClass =
 const errorClass = "text-sm text-rose-600 mt-1";
 
 export const LoginForm = () => {
-  const { session } = useContext(AuthContext);
+  const { session, manager } = useContext(AuthContext);
   const router = useRouter();
   const [serverError, setServerError] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -79,8 +79,8 @@ export const LoginForm = () => {
         <p className="text-slate-700 mb-4">
           You are logged in as {session.user.email}.
         </p>
-        <Link href="/manager" className="font-semibold text-blue-700">
-          Go to the manager
+        <Link href={manager ? "/manager" : "/employee"} className="font-semibold text-blue-700">
+          {manager ? "Go to the manager" : "Go to your shifts"}
         </Link>
       </div>
     );
