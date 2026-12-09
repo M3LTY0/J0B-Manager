@@ -4,19 +4,15 @@ import { Session } from "@supabase/supabase-js";
 import { createContext, ReactNode, useEffect, useState } from "react";
 import { supabase } from '@/lib/supabase';
 
-const ADMIN_EMAILS = "admin@employportal.com";
-
 interface AuthContextValue {
   session: Session | null;
   loading: boolean;
-  admin: boolean;
   manager: boolean;
 }
 
 export const AuthContext = createContext<AuthContextValue>({
   session: null,
   loading: true,
-  admin: false,
   manager: false,
 });
 
@@ -24,10 +20,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const admin = session?.user.email?.toLowerCase() === ADMIN_EMAILS
+  // The result of looking up the user's email in the managers table
+  const [managerCheck, setManagerCheck] = useState<{ email: string; manager: boolean } | null>(null);
 
-  // No roles yet: every logged-in user counts as a manager. Swap this for a real check later.
-  const manager = session !== null;
+  const email = session?.user.email?.toLowerCase();
+
+  // Still waiting to hear back from the managers table for this user
+  const checkingManager = email !== undefined && managerCheck?.email !== email;
+
+  // A manager is anyone whose email is in the managers table. Everyone else logged in is an employee.
+  const manager = !checkingManager && managerCheck?.manager === true;
+
+  useEffect(() => {
+    if (email === undefined) {
+      return;
+    }
+
+    supabase
+      .from("managers")
+      .select("email")
+      .eq("email", email)
+      .maybeSingle()
+      .then(({ data }) => setManagerCheck({ email: email, manager: data !== null }));
+  }, [email]);
 
   useEffect(() => {
     // Pick up a session that already exists when the app starts.
@@ -49,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext value={{ session, loading, admin, manager }}>{children}</AuthContext>
+    <AuthContext value={{ session, loading: loading || checkingManager, manager }}>
+      {children}
+    </AuthContext>
   );
 }

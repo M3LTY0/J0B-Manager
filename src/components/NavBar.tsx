@@ -6,7 +6,7 @@ import { AuthContext } from "@/lib/AuthProvider";
 import { supabase } from "@/lib/supabase";
 
 export const NavBar = () => {
-  const { session, admin, manager } = useContext(AuthContext);
+  const { session, manager } = useContext(AuthContext);
   const profileName: string =
     session?.user.user_metadata?.name ?? session?.user.email?.split("@")[0] ?? "";
 
@@ -48,11 +48,6 @@ export const NavBar = () => {
                 {manager && (
                   <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
                     Manager
-                  </span>
-                )}
-                {admin && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                    Admin
                   </span>
                 )}
               </div>

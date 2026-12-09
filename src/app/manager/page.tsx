@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { Fragment, useContext, useEffect, useState } from 'react';
 
-import { sampleShifts, Shift } from '@/data/shifts';
 import { AuthContext } from '@/lib/AuthProvider';
+import { SavedShift } from '@/schemas/shifts';
 
 const headingClass = 'text-xl font-semibold text-slate-900';
 const cardClass = 'flex flex-col gap-2 rounded-xl bg-slate-100 p-4';
@@ -45,6 +45,16 @@ function AmPmToggle(props: { value: string; onChange: (value: string) => void })
   );
 }
 
+// The database stores times as 24-hour "17:00:00". This turns it into "5:00 PM".
+function formatTime(databaseTime: string) {
+  const parts = databaseTime.split(':');
+  const hour = Number(parts[0]);
+  const minutes = parts[1];
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return hour12 + ':' + minutes + ' ' + period;
+}
+
 // Splits "9:00 AM" into the time ("9:00") and AM/PM ("AM")
 function splitTime(fullTime: string) {
   const parts = fullTime.split(' ');
@@ -54,18 +64,49 @@ function splitTime(fullTime: string) {
 }
 
 export default function ManagerPage() {
-  // Any logged-in user can see this page (no roles yet). Send everyone else to /login.
-  const { session, loading } = useContext(AuthContext);
+  // Only managers can see this page. Logged-out users go to /login, employees go to /employee.
+  const { session, loading, manager } = useContext(AuthContext);
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && session === null) {
-      router.replace('/login');
+    if (loading) {
+      return;
     }
-  }, [loading, session, router]);
+    if (session === null) {
+      router.replace('/login');
+    } else if (!manager) {
+      router.replace('/employee');
+    }
+  }, [loading, session, manager, router]);
 
   // All the shifts shown on the screen
-  const [shifts, setShifts] = useState<Shift[]>(sampleShifts);
+  const [shifts, setShifts] = useState<SavedShift[]>([]);
+
+  // Load the shifts from the API once the user is logged in
+  useEffect(() => {
+    if (session === null) {
+      return;
+    }
+
+    fetch('/api/shifts', {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+          alert(data.error);
+          return;
+        }
+        setShifts(data);
+      })
+      .catch(() => alert('Could not load shifts.'));
+  }, [session]);
+
+  // The headers every request needs, so the API knows who is logged in
+  const headers = {
+    Authorization: `Bearer ${session?.access_token}`,
+    'Content-Type': 'application/json',
+  };
 
   // The values typed into the form
   const [employeeName, setEmployeeName] = useState('');
@@ -77,10 +118,10 @@ export default function ManagerPage() {
   const [task, setTask] = useState('');
 
   // The id of the shift being edited, or null when adding a new shift
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   // The most recently deleted shift and where it was in the list, so it can be undone
-  const [deletedShift, setDeletedShift] = useState<Shift | null>(null);
+  const [deletedShift, setDeletedShift] = useState<SavedShift | null>(null);
   const [deletedIndex, setDeletedIndex] = useState(0);
 
   // Hide the undo bar 5 seconds after a shift is deleted.
@@ -108,39 +149,49 @@ export default function ManagerPage() {
     setEditingId(null);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (employeeName === '' || date === '' || startTime === '' || endTime === '') {
       alert('Please fill in the employee, date, start time and end time.');
       return;
     }
 
     // Join the time and AM/PM together, e.g. "9:00" + "AM" = "9:00 AM"
-    const fullStartTime = startTime + ' ' + startPeriod;
-    const fullEndTime = endTime + ' ' + endPeriod;
+    const shiftData = {
+      employeeName: employeeName,
+      date: date,
+      startTime: startTime + ' ' + startPeriod,
+      endTime: endTime + ' ' + endPeriod,
+      task: task,
+    };
 
     if (editingId === null) {
-      //Add a new shift
-      const newShift: Shift = {
-        id: Date.now().toString(),
-        employeeName: employeeName,
-        date: date,
-        startTime: fullStartTime,
-        endTime: fullEndTime,
-        task: task,
-      };
-      setShifts([...shifts, newShift]);
+      // Add a new shift
+      const response = await fetch('/api/shifts', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(shiftData),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error);
+        return;
+      }
+      setShifts([...shifts, data]);
     } else {
       // Update the shift that is being edited
+      const response = await fetch(`/api/shifts/${editingId}`, {
+        method: 'PATCH',
+        headers: headers,
+        body: JSON.stringify(shiftData),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error);
+        return;
+      }
       const updatedShifts = shifts.map((shift) => {
         if (shift.id === editingId) {
-          return {
-            id: shift.id,
-            employeeName: employeeName,
-            date: date,
-            startTime: fullStartTime,
-            endTime: fullEndTime,
-            task: task,
-          };
+          return data;
         }
         return shift;
       });
@@ -150,9 +201,9 @@ export default function ManagerPage() {
     clearForm();
   }
 
-  function handleEdit(shift: Shift) {
-    const start = splitTime(shift.startTime);
-    const end = splitTime(shift.endTime);
+  function handleEdit(shift: SavedShift) {
+    const start = splitTime(formatTime(shift.startTime));
+    const end = splitTime(formatTime(shift.endTime));
 
     setEmployeeName(shift.employeeName);
     setDate(shift.date);
@@ -164,7 +215,17 @@ export default function ManagerPage() {
     setEditingId(shift.id);
   }
 
-  function handleDelete(id: string) {
+  async function handleDelete(id: number) {
+    const response = await fetch(`/api/shifts/${id}`, {
+      method: 'DELETE',
+      headers: headers,
+    });
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.error);
+      return;
+    }
+
     // Remember the shift and its position so it can be put back
     const index = shifts.findIndex((shift) => shift.id === id);
     setDeletedShift(shifts[index]);
@@ -180,14 +241,32 @@ export default function ManagerPage() {
     }
   }
 
-  function handleUndo() {
+  async function handleUndo() {
     if (deletedShift === null) {
       return;
     }
 
-    // Put the deleted shift back where it was
+    // The shift is already deleted from the database, so add it back (it gets a new id)
+    const response = await fetch('/api/shifts', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({
+        employeeName: deletedShift.employeeName,
+        date: deletedShift.date,
+        startTime: deletedShift.startTime,
+        endTime: deletedShift.endTime,
+        task: deletedShift.task,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      alert(data.error);
+      return;
+    }
+
+    // Put the shift back where it was
     const restoredShifts = [...shifts];
-    restoredShifts.splice(deletedIndex, 0, deletedShift);
+    restoredShifts.splice(deletedIndex, 0, data);
     setShifts(restoredShifts);
 
     setDeletedShift(null);
@@ -207,7 +286,7 @@ export default function ManagerPage() {
   }
 
   // Don't flash the page while checking the session or redirecting
-  if (loading || session === null) {
+  if (loading || session === null || !manager) {
     return null;
   }
 
@@ -286,7 +365,7 @@ export default function ManagerPage() {
             <article className={cardClass}>
               <p className="text-lg font-semibold text-slate-900">{shift.employeeName}</p>
               <p className={mutedClass}>
-                {shift.date} · {shift.startTime} – {shift.endTime}
+                {shift.date} · {formatTime(shift.startTime)} – {formatTime(shift.endTime)}
               </p>
               {shift.task !== '' && <p>Task: {shift.task}</p>}
 
