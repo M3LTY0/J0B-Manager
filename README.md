@@ -34,6 +34,17 @@ A shift manager for teams, built with [Next.js](https://nextjs.org) (App Router)
 | `npm start`     | Run the production build              |
 | `npm run lint`  | Lint the project                      |
 
+## Test accounts
+
+Use these to try the app without setting up Supabase:
+
+| Role     | Email                      | Password      |
+| -------- | -------------------------- | ------------- |
+| Manager  | `admin@jobmanager.com`     | `password123` |
+| Employee | `admin@employeeportal.com` | `password123` |
+
+These are demo accounts for marking. Don't reuse this password anywhere else.
+
 ## Roles
 
 There are three levels:
@@ -41,7 +52,7 @@ There are three levels:
 | Who        | What they get                                                        |
 | ---------- | -------------------------------------------------------------------- |
 | Logged out | Nothing. Pages send them to `/login`.                                |
-| Employee   | Anyone logged in who isn't a manager. Sees `/employee` (placeholder). |
+| Employee   | Anyone logged in who isn't a manager. Sees `/employee`: their own shifts, matched by the full name they signed up with. |
 | Manager    | Anyone whose email is in the `managers` table. Sees `/manager`.       |
 
 **To make someone a manager**, add their email (lowercase, no spaces) to the `managers` table in the Supabase Table Editor. They also need an account: they can sign up in the app, or you can create one under Authentication → Users. If they're already logged in, they need to refresh.
